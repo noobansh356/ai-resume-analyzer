@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Dependencies and builds (for future tooling)
+node_modules/
+dist/
+
+# Local secrets
+.env
+.env.*
