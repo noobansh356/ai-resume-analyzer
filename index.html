@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Resume Analyzer</title>
+    <meta
+      name="claude:search"
+      content="An AI resume analyzer: upload a resume as PDF, DOCX or TXT, paste a job description, and get a match score, missing keywords, strengths, weaknesses, bullet rewrites and ATS checks. Dark futuristic interface with a rotating 3D holographic core, glowing glass panels and an animated score gauge. Also known as a resume checker, CV scanner, ATS score tool or job match analyzer."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="veil"></div>
+
+    <header>
+      <div class="wrap">
+        <div class="brand"><i></i>Resume Analyzer</div>
+        <div class="priv">
+          Your file is read in your browser. Only its text is sent for analysis, and nothing is saved.
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap hero">
+        <div>
+          <h1>See your resume the way <b>the hiring system</b> does.</h1>
+          <p class="lead">
+            Drop in your resume and the job description. In about 30 seconds you get a match score, the keywords you're
+            missing, and stronger rewrites of your own bullet points.
+          </p>
+          <div class="stats">
+            <div>5<span>scored dimensions</span></div>
+            <div>ATS<span>readability checks</span></div>
+            <div>~30s<span>to a full report</span></div>
+          </div>
+        </div>
+
+        <form id="form" class="glass panel tilt" novalidate>
+          <span class="lbl" id="rl">Resume</span>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-labelledby="rl" aria-describedby="dz">
+            <div class="scanline"></div>
+            <div id="dzEmpty">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4M7 9l5-5 5 5" />
+                <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+              </svg>
+              <strong>Drop your resume here or click to browse</strong>
+              <small id="dz">PDF, DOCX or TXT, up to 5 MB</small>
+            </div>
+            <div class="file" id="fileBox">
+              <div class="ic" id="fExt">PDF</div>
+              <div>
+                <div class="nm" id="fName"></div>
+                <div class="meta" id="fMeta"></div>
+              </div>
+            </div>
+          </div>
+          <input
+            type="file"
+            id="fileIn"
+            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+            hidden
+          />
+          <div class="msg" id="fMsg" role="alert"></div>
+          <button type="button" class="link" id="togglePaste">Or paste resume text instead</button>
+          <div class="paste" id="pasteBox">
+            <textarea
+              id="resumeText"
+              placeholder="Paste the full text of your resume"
+              aria-label="Resume text"
+            ></textarea>
+          </div>
+
+          <div class="row">
+            <label for="jd"
+              >Job description <span class="note">(optional; leave empty for a general review)</span></label
+            >
+            <textarea id="jd" maxlength="15000" placeholder="Paste the job description you're applying for"></textarea>
+            <div class="count" id="jdCount">0 / 15,000</div>
+          </div>
+          <div class="row">
+            <label for="role">Target role <span class="note">(optional)</span></label>
+            <input type="text" id="role" placeholder="e.g. Senior Data Analyst" />
+          </div>
+
+          <div class="btns">
+            <button type="submit" class="go" id="go">Analyze resume</button>
+            <button type="button" id="sample">Load sample</button>
+          </div>
+          <div class="msg" id="aiMsg" role="alert"></div>
+
+          <div class="prog" id="prog" aria-live="polite">
+            <div class="steps">
+              <div class="step" data-s="0"><i></i>Reading your resume</div>
+              <div class="step" data-s="1"><i></i>Matching it against the job description</div>
+              <div class="step" data-s="2"><i></i>Scoring five dimensions</div>
+              <div class="step" data-s="3"><i></i>Writing rewrites and next actions</div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section id="report" class="wrap" aria-live="polite">
+        <div class="rhead">
+          <div>
+            <h2 id="rTitle">Your analysis</h2>
+            <p id="rSub"></p>
+          </div>
+          <div class="btns" style="margin: 0">
+            <button type="button" id="copyAll">Copy full report</button>
+            <button type="button" id="again">New analysis</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="glass panel c4 gauge tilt">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="4" result="b" />
+                  <feMerge>
+                    <feMergeNode in="b" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="14" />
+              <circle
+                id="arc"
+                cx="100"
+                cy="100"
+                r="84"
+                fill="none"
+                stroke="#3cf2ff"
+                stroke-width="14"
+                stroke-linecap="round"
+                transform="rotate(-90 100 100)"
+                stroke-dasharray="527.8"
+                stroke-dashoffset="527.8"
+                filter="url(#glow)"
+                style="transition: stroke-dashoffset 1.6s cubic-bezier(0.2, 0.8, 0.2, 1)"
+              />
+              <text id="gnum" x="100" y="112" text-anchor="middle" class="gnum" fill="#e8f1ff">0</text>
+              <text x="100" y="138" text-anchor="middle" fill="#93a3bd" font-size="12" font-family="Inter">
+                out of 100
+              </text>
+            </svg>
+            <div class="band" id="band"></div>
+            <div class="cand" id="cand"></div>
+          </div>
+
+          <div class="glass panel c8">
+            <h3>Score breakdown</h3>
+            <p class="summary" id="summary"></p>
+            <div class="bars row" id="bars"></div>
+          </div>
+
+          <div class="glass panel c12 sk" id="skillsCard">
+            <h3>Matched skills <small id="mN"></small></h3>
+            <div class="chips" id="matched"></div>
+            <h3>Missing from your resume <small id="xN"></small></h3>
+            <div class="chips" id="missing"></div>
+            <h3>Extra strengths you bring <small id="bN"></small></h3>
+            <div class="chips" id="bonus"></div>
+          </div>
+
+          <div class="glass panel c6">
+            <h3>Strengths</h3>
+            <ul class="list pos" id="strengths"></ul>
+          </div>
+          <div class="glass panel c6">
+            <h3>Weaknesses</h3>
+            <ul class="list neg" id="weaknesses"></ul>
+          </div>
+
+          <div class="glass panel c12">
+            <h3>Bullet rewrites</h3>
+            <p class="note">Built only from what your resume already says. Check any numbers before you use them.</p>
+            <div class="rw" id="rewrites"></div>
+          </div>
+
+          <div class="glass panel c7">
+            <h3>ATS checks</h3>
+            <div class="ats" id="ats"></div>
+          </div>
+          <div class="glass panel c5">
+            <h3>Do these next</h3>
+            <ol class="acts" id="actions"></ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        AI Resume Analyzer, MVP v1. Results are AI-generated guidance; review every suggestion before using it.
+      </div>
+    </footer>
+    <div class="toast" id="toast">Copied</div>
+
+    <!-- Libraries (loaded from a CDN): Three.js for 3D, PDF.js for PDFs, Mammoth.js for DOCX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <!-- App code: see js/main.js and the modules it imports -->
+    <script type="module" src="js/main.js"></script>
+    <script type="module">
+      const h = self.claude?.hot,
+        $ = (i) => document.getElementById(i),
+        v = (e) => (/checkbox|radio/.test(e.type) ? e.checked : e.value),
+        was = {},
+        t = {},
+        L = new Promise((r) => addEventListener('DOMContentLoaded', r)).then(() =>
+          document.querySelectorAll('input,textarea,select').forEach((e) => {
+            if (
+              /^[cr]|-o/.test(e.type) ||
+              !/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(
+                ['', e.type, e.id, e.name, e.autocomplete, e.ariaLabel, e.placeholder, e.labels?.[0]?.textContent, '']
+                  .join()
+                  .replace(/[A-Z]+/g, (c) => ' ' + c),
+              )
+            )
+              was[e.id] = v(e);
+          }),
+        );
+      let n = 0;
+      for (const x of ['keydown', 'pointerdown']) addEventListener(x, (e) => e.isTrusted && (n = 0), true);
+      addEventListener(
+        'input',
+        (e) => {
+          t[e.target.id] = 1;
+          h?.snapshot(() => ({
+            _: Object.keys(t)
+              .filter((i) => i in was && $(i))
+              .map((i) => [i, was[i], v($(i))]),
+            n: n + 1,
+          }));
+        },
+        true,
+      );
+      h?.ready(async (d) => {
+        await L;
+        if ((n = d.n | 0) < 9)
+          d._?.forEach(([i, a, b]) => {
+            const e = $(i),
+              c = e && v(e);
+            if (e && was[i] === a && c !== b)
+              if (b === !!b) e.click();
+              else if (((e.value = b), e.value !== b)) e.value = c;
+              else for (const x of ['input', 'change']) e.dispatchEvent(new Event(x, { bubbles: true }));
+          });
+      });
+    </script>
+  </body>
+</html>
