@@ -90,7 +90,7 @@ Locally, the interface, 3D scene and file parsing all work. The **Analyze** step
 - [ ] Next.js version with a server-side Claude API route
 - [ ] Recruiter mode: rank many resumes against one job
 
-See [docs/BRD.md](docs/BRD.md) for the full requirements, scoring model and release plan.
+See the Business Requirements Document for the full requirements, scoring model and release plan: [Markdown](docs/BRD.md) · [PDF](docs/BRD.pdf).
 
 ## License
 
