@@ -64,14 +64,19 @@ Scoring is deterministic and takes about **0.1 seconds**. LLM rewrites add about
 │   │   ├── analyzer.py      The pipeline, step by step
 │   │   ├── text.py          Sections, bullets, contacts, dates, years (regex)
 │   │   ├── skills.py        Skill extraction (spaCy PhraseMatcher)
-│   │   ├── nlp.py           Loads spaCy + the embedding model
+│   │   ├── nlp.py           Loads spaCy + the embedding model (ONNX via fastembed)
 │   │   ├── scoring.py       The five sub-scores and weights
 │   │   ├── ats.py           ATS checks
 │   │   ├── feedback.py      Strengths, weaknesses, next actions
-│   │   └── rewrite.py       Ollama rewrites + guardrails + template fallback
+│   │   ├── rewrite.py       Ollama rewrites + guardrails + template fallback
+│   │   └── ratelimit.py     Per-IP request limit for the public demo
 │   ├── data/skills.json     Skills taxonomy (edit to add skills)
-│   ├── tests/               pytest suite (18 tests)
+│   ├── tests/               pytest suite (19 tests)
 │   └── pyproject.toml       Python dependencies (managed with uv)
+├── privacy.html             Privacy page
+├── deploy/huggingface/      Dockerfile + Space card for the hosted backend
+├── .github/workflows/       Tests on every push; deploy to Hugging Face
+├── vercel.json              Vercel settings for the hosted frontend
 └── docs/                    BRD (Markdown + PDF), screenshots
 ```
 
@@ -83,7 +88,7 @@ You need [uv](https://docs.astral.sh/uv/) (Python package manager). [Ollama](htt
 git clone https://github.com/noobansh356/ai-resume-analyzer.git
 cd ai-resume-analyzer/backend
 
-# 1. install Python 3.12 + dependencies (first run downloads ~1 GB of ML libraries)
+# 1. install Python 3.12 + dependencies (first run downloads ~250 MB)
 uv sync
 
 # 2. optional: local LLM for rewrites
@@ -123,9 +128,30 @@ Returns the report: `overall_score`, `verdict_band`, `sub_scores`, `skills`, `st
 | `OLLAMA_URL` | `http://localhost:11434` | Where Ollama runs |
 | `OLLAMA_MODEL` | `llama3.2:3b` | Any Ollama model, e.g. `qwen2.5:7b` for better rewrites |
 | `OLLAMA_TIMEOUT` | `60` | Seconds to wait for rewrites |
-| `ALLOWED_ORIGINS` | `*` | CORS origins, if the frontend is hosted separately |
+| `LLM_ENABLED` | `true` | `false` turns off LLM rewrites (the public demo uses rule-based rewrites) |
+| `RATE_LIMIT` | `10` | Analyses per IP per minute |
+| `ALLOWED_ORIGINS` | `*` | CORS origins, comma-separated, if the frontend is hosted separately |
+| `FRONTEND_DIR` | repo root | Folder with `index.html`, `css/` and `js/` to serve |
 
-To host the frontend elsewhere (e.g. GitHub Pages), set `<meta name="api-base" content="https://your-backend">` in `index.html`.
+## Deployment (free)
+
+The public demo runs on two free tiers:
+
+| Part | Host | How it deploys |
+| --- | --- | --- |
+| Website (`index.html`, `css/`, `js/`) | Vercel | Vercel imports this repo and redeploys on every push |
+| API (`backend/`) | Hugging Face Spaces (Docker, CPU basic) | `.github/workflows/deploy-space.yml` uploads it on every push |
+
+The hosted API uses NLP scoring and rule-based rewrites (`LLM_ENABLED=false`). A 3B model is too slow on a free CPU, so Llama rewrites stay a local feature. A free Space sleeps after 48 hours without visitors; the page shows "waking up" and retries until it is back (about a minute).
+
+**One-time setup**
+
+1. Create a Hugging Face account and an access token with *write* permission (Settings → Access Tokens).
+2. Add it to this repo: `gh secret set HF_TOKEN` (paste the token when asked), then `gh variable set HF_SPACE --body "<hf-username>/resume-analyzer"`.
+3. Run the deploy workflow: `gh workflow run deploy-space.yml`. The Space builds in about 5 minutes at `https://<hf-username>-resume-analyzer.hf.space`. That URL alone is a working copy of the full app.
+4. Put that URL in `index.html`: `<meta name="api-base" content="https://<hf-username>-resume-analyzer.hf.space">`.
+5. On vercel.com, sign in with GitHub, *Add New → Project*, pick this repo, keep the defaults (no framework, no build command) and deploy.
+6. In the Space settings, add the variable `ALLOWED_ORIGINS=https://<your-project>.vercel.app` so only your site can call the API.
 
 ## Tech stack
 
@@ -133,9 +159,10 @@ To host the frontend elsewhere (e.g. GitHub Pages), set `<meta name="api-base" c
 | --- | --- |
 | Frontend | HTML, CSS, JavaScript (ES modules), Three.js, PDF.js, Mammoth.js |
 | Backend | Python 3.12, FastAPI, Uvicorn, uv |
-| NLP | spaCy (`en_core_web_sm`), sentence-transformers (`all-MiniLM-L6-v2`) |
+| NLP | spaCy (`en_core_web_sm`), `all-MiniLM-L6-v2` embeddings (fastembed, ONNX) |
 | Generative AI | Ollama + Llama 3.2 3B (local, optional) |
-| Tests | pytest |
+| Tests | pytest, GitHub Actions |
+| Hosting | Vercel (frontend), Hugging Face Spaces (API) |
 
 ## Roadmap
 
@@ -143,7 +170,8 @@ To host the frontend elsewhere (e.g. GitHub Pages), set `<meta name="api-base" c
 - [x] 3D frontend with in-browser file parsing
 - [x] Hybrid engine: NLP scoring + local LLM rewrites
 - [x] Test suite
-- [ ] Docker image and hosted demo
+- [x] Docker image and free hosting setup
+- [ ] Part of a wider Student Toolkit
 - [ ] Export report as PDF
 - [ ] Bigger skills taxonomy (ESCO)
 - [ ] Recruiter mode: rank many resumes against one job

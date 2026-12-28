@@ -1,0 +1,5 @@
+# Vercel only hosts the static frontend; the backend runs on Hugging Face
+backend
+deploy
+docs
+.github
