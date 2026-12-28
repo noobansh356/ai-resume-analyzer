@@ -2,8 +2,9 @@
 
 - spaCy `en_core_web_sm`: tokenising, part-of-speech tags (to spot action verbs), lemmas,
   noun chunks (to find JD keywords) and person names.
-- sentence-transformers `all-MiniLM-L6-v2`: turns sentences into 384-number vectors so we can
-  measure how similar a resume line is to a job requirement (cosine similarity).
+- `all-MiniLM-L6-v2` sentence embeddings, run with fastembed (ONNX runtime, no PyTorch, so it
+  fits in a free hosting tier): turns sentences into 384-number vectors so we can measure how
+  similar a resume line is to a job requirement (cosine similarity).
 
 Both are loaded lazily, so importing this module is cheap and tests that don't need the
 models stay fast.
@@ -26,16 +27,17 @@ def get_nlp():
 
 @lru_cache(maxsize=1)
 def get_embedder():
-    from sentence_transformers import SentenceTransformer
+    from fastembed import TextEmbedding
 
-    return SentenceTransformer(EMBEDDING_MODEL)
+    return TextEmbedding(EMBEDDING_MODEL)
 
 
 def embed(texts: list[str]) -> np.ndarray:
     """Returns one unit-length vector per text (so a dot product = cosine similarity)."""
     if not texts:
         return np.zeros((0, 384), dtype=np.float32)
-    return get_embedder().encode(texts, normalize_embeddings=True, convert_to_numpy=True)
+    vectors = np.array(list(get_embedder().embed(texts)), dtype=np.float32)
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
 def similarity_matrix(a: list[str], b: list[str]) -> np.ndarray:
