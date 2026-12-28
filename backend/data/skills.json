@@ -1,0 +1,99 @@
+{
+  "_about": "Curated skills taxonomy used by app/skills.py. Each entry is a canonical name, or [canonical name, alias, alias...]. Matching is case-insensitive on whole tokens. Add skills freely.",
+
+  "Programming languages": [
+    "Python", "Java", ["JavaScript", "JS", "ECMAScript"], ["TypeScript", "TS"], ["C++", "CPP"], ["C#", "C sharp"], "C",
+    ["Go", "Golang"], "Rust", "Kotlin", "Swift", "Ruby", "PHP", "Scala", "R", "MATLAB", "Perl", "Dart", "Julia",
+    ["Bash", "Shell scripting", "Shell"], "PowerShell", "Objective-C", "Haskell", "Elixir", "Solidity"
+  ],
+
+  "Web and frontend": [
+    "HTML", "CSS", ["React", "React.js", "ReactJS"], ["Next.js", "NextJS"], ["Vue", "Vue.js", "VueJS"], "Angular", "Svelte",
+    "Redux", "Tailwind", ["Tailwind CSS", "TailwindCSS"], "Bootstrap", "Sass", "jQuery", "Webpack", "Vite",
+    ["Three.js", "ThreeJS"], "WebGL", "D3.js", "GraphQL", ["REST", "REST API", "RESTful", "RESTful APIs", "REST APIs"],
+    "WebSockets", "Accessibility", ["Responsive design", "Responsive web design"], "Figma"
+  ],
+
+  "Backend and frameworks": [
+    ["Node.js", "NodeJS", "Node"], ["Express", "Express.js"], "Django", "Flask", "FastAPI", ["Spring", "Spring Boot"],
+    [".NET", "ASP.NET", "dotnet"], ["Ruby on Rails", "Rails"], "Laravel", "NestJS", "gRPC", "Microservices",
+    "Kafka", "RabbitMQ", "Celery", "Redis", "Nginx"
+  ],
+
+  "Databases": [
+    "SQL", "MySQL", ["PostgreSQL", "Postgres"], "SQLite", ["SQL Server", "MS SQL", "MSSQL"], "Oracle",
+    ["MongoDB", "Mongo"], "Cassandra", "DynamoDB", "Elasticsearch", "Neo4j", "Firebase", "Supabase", "NoSQL",
+    "Database design", "Data modeling"
+  ],
+
+  "Cloud and DevOps": [
+    ["AWS", "Amazon Web Services"], ["Azure", "Microsoft Azure"], ["GCP", "Google Cloud", "Google Cloud Platform"],
+    "Docker", ["Kubernetes", "K8s"], "Terraform", "Ansible", "Jenkins", ["GitHub Actions", "GH Actions"], "GitLab CI",
+    ["CI/CD", "CI CD", "Continuous integration", "Continuous deployment"], "Git", "Linux", "Serverless",
+    ["AWS Lambda", "Lambda"], "EC2", "S3", "CloudFormation", "Prometheus", "Grafana", "Datadog", "Helm",
+    "Vercel", "Heroku", "Netlify"
+  ],
+
+  "Data and analytics": [
+    "Excel", ["Advanced Excel", "Pivot tables", "VLOOKUP"], "Tableau", ["Power BI", "PowerBI"], "Looker", "Looker Studio",
+    "Google Analytics", "BigQuery", "Snowflake", "Redshift", "Databricks", "dbt", "Airflow", ["Apache Spark", "Spark", "PySpark"],
+    "Hadoop", "Hive", "ETL", ["ELT", "Data pipelines", "Data pipeline"], "Data warehousing", "Data visualization",
+    "Dashboards", "Data cleaning", "Data analysis", "A/B testing", ["Experiment design", "Experimentation"],
+    "Hypothesis testing", "Cohort analysis", "Funnel analysis", "Statistics", "Regression", "Forecasting",
+    "Time series", "SAS", "SPSS", "Alteryx", "Mixpanel", "Amplitude", "KPI tracking"
+  ],
+
+  "Python data stack": [
+    "pandas", "NumPy", "SciPy", "Matplotlib", "Seaborn", "Plotly", "Jupyter", "Streamlit"
+  ],
+
+  "Machine learning and AI": [
+    ["Machine learning", "ML"], ["Deep learning", "DL"], ["Natural language processing", "NLP"], ["Computer vision", "CV"],
+    "scikit-learn", ["TensorFlow", "TF"], ["PyTorch", "Torch"], "Keras", "XGBoost", "LightGBM", "Hugging Face",
+    "Transformers", ["Large language models", "LLM", "LLMs"], "Prompt engineering", ["Retrieval-augmented generation", "RAG"],
+    "LangChain", "Embeddings", "Vector databases", "spaCy", "OpenCV", "MLOps", "MLflow", "Feature engineering",
+    "Model deployment", "Recommendation systems", "Reinforcement learning", "Generative AI"
+  ],
+
+  "Mobile": [
+    "Android", "iOS", "React Native", "Flutter", "SwiftUI", "Jetpack Compose", "Xcode"
+  ],
+
+  "Testing and quality": [
+    "Unit testing", "Integration testing", "Test automation", "Selenium", "Cypress", "Playwright", "Jest", "pytest",
+    "JUnit", ["TDD", "Test-driven development"], "QA", "Manual testing", "Performance testing"
+  ],
+
+  "Security": [
+    "Cybersecurity", "Penetration testing", "OWASP", "IAM", "OAuth", "Encryption", "Network security", "SIEM",
+    "Vulnerability assessment", "SOC 2", "GDPR"
+  ],
+
+  "Engineering practices": [
+    "System design", "Data structures", "Algorithms", "Object-oriented programming", "Design patterns",
+    "Distributed systems", "API design", "Code review", "Agile", "Scrum", "Kanban", "Jira", "Confluence",
+    "Technical documentation", "Debugging", "Performance optimization"
+  ],
+
+  "Product and design": [
+    "Product management", "Product strategy", "Roadmapping", "User research", "Usability testing", ["UX", "User experience"],
+    ["UI", "User interface"], "Wireframing", "Prototyping", "Sketch", "Adobe XD", "Design systems", "PRD",
+    "Market research", "Competitive analysis", "Go-to-market", "OKRs", "Customer discovery"
+  ],
+
+  "Business and marketing": [
+    "Digital marketing", ["SEO", "Search engine optimization"], ["SEM", "Search engine marketing"], "Google Ads",
+    "Content marketing", "Social media marketing", "Email marketing", "Copywriting", "CRM", "Salesforce", "HubSpot",
+    "Marketing analytics", "Growth marketing", "Brand management", "Financial modeling", "Financial analysis",
+    "Budgeting", "Accounting", "Business analysis", "Requirements gathering", "Process improvement",
+    "Project management", "Stakeholder management", "Vendor management", "Supply chain", "Operations", "Sales",
+    "Business development", "Lean", "Six Sigma", "PowerPoint", "Google Sheets", "SAP", "Tally", "QuickBooks"
+  ],
+
+  "Soft skills": [
+    "Communication", ["Stakeholder communication", "Communicating with stakeholders"], "Leadership", "Mentoring",
+    "Teamwork", ["Collaboration", "Cross-functional collaboration"], "Problem solving", "Critical thinking",
+    "Presentation", "Public speaking", "Negotiation", "Time management", "Attention to detail", "Adaptability",
+    "Ownership", "Storytelling"
+  ]
+}
