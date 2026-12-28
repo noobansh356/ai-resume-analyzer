@@ -20,13 +20,22 @@ async function checkEngine() {
   const health = await getHealth();
   if (!health) {
     el.className = 'engine off';
-    el.textContent = 'Analysis server offline. Run: cd backend && uv run uvicorn app.main:app';
+    el.textContent = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'Analysis server offline. Run: cd backend && uv run uvicorn app.main:app'
+      : 'Analysis server is waking up (free hosting sleeps when idle). Retrying…';
+    setTimeout(checkEngine, 8000); // keep checking until it answers
     return;
   }
   const llm = health.llm || {};
   if (llm.model_ready) {
     el.className = 'engine ok';
     el.textContent = `Engine online · NLP + local LLM (${llm.model})`;
+  } else if (llm.disabled) {
+    // public demo: rule-based rewrites only (run the project locally for LLM rewrites)
+    el.className = 'engine ok';
+    el.textContent = 'Engine online · NLP analysis + rule-based rewrites';
+    $('llmRow').classList.add('hide');
+    $('useLlm').checked = false;
   } else {
     el.className = 'engine part';
     el.textContent = llm.running
