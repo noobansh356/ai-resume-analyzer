@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy · AI Resume Analyzer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="./" style="color: inherit; text-decoration: none"><i></i>Resume Analyzer</a>
+      </div>
+    </header>
+    <main class="wrap legal">
+      <h1>Privacy</h1>
+      <p class="lead">Your resume is analyzed and then forgotten. Nothing you upload is stored.</p>
+
+      <h2>What happens to your resume</h2>
+      <ul>
+        <li>Your file is opened <b>in your browser</b>. The file itself is never uploaded.</li>
+        <li>Only its <b>text</b>, the job description and the target role are sent to the analysis server.</li>
+        <li>The server scores the text and sends back the report. It does <b>not save or log</b> the text.</li>
+        <li>No third-party AI service sees your resume. The analysis runs on this project's own code.</li>
+        <li>Closing or reloading the page clears everything.</li>
+      </ul>
+
+      <h2>What is collected</h2>
+      <p>
+        No accounts, no cookies, no analytics, no advertising. To prevent abuse, the server briefly keeps your IP address
+        in memory to limit how many analyses can be run per minute. It is never written to disk.
+      </p>
+
+      <h2>Where it runs</h2>
+      <p>
+        The website is hosted on Vercel and the analysis server on Hugging Face Spaces. Like any web host, they may keep
+        standard technical logs (such as IP addresses and request times) under their own privacy policies. Fonts and
+        libraries are loaded from Google Fonts and cdnjs.
+      </p>
+
+      <h2>Not professional advice</h2>
+      <p>
+        Scores and suggestions are produced automatically and can be wrong. Review every suggestion before using it, and
+        don't add anything to your resume that isn't true.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        This is a free student project. Questions or problems: open an issue on
+        <a href="https://github.com/noobansh356/ai-resume-analyzer/issues">GitHub</a>.
+      </p>
+      <p class="note">Last updated: December 2026</p>
+    </main>
+  </body>
+</html>

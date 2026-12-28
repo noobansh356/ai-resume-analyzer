@@ -26,7 +26,7 @@
       <div class="wrap">
         <div class="brand"><i></i>Resume Analyzer</div>
         <div class="priv">
-          Your file is read in your browser. Its text is analyzed by your own server, with no third-party AI, and nothing is saved.
+          Your file is read in your browser. Its text is analyzed by this project's own NLP engine, with no third-party AI, and nothing is saved.
         </div>
       </div>
     </header>
@@ -42,7 +42,7 @@
           <div class="stats">
             <div>5<span>scored dimensions</span></div>
             <div>ATS<span>readability checks</span></div>
-            <div>Local<span>NLP + on-device AI</span></div>
+            <div>Free<span>no third-party AI</span></div>
           </div>
         </div>
 
@@ -93,7 +93,7 @@
             <label for="role">Target role <span class="note">(optional)</span></label>
             <input type="text" id="role" placeholder="e.g. Senior Data Analyst" />
           </div>
-          <div class="row toggle">
+          <div class="row toggle" id="llmRow">
             <input type="checkbox" id="useLlm" checked />
             <label for="useLlm">Rewrite bullets with the local AI model <span class="note">(Ollama)</span></label>
           </div>
@@ -209,7 +209,9 @@
 
     <footer>
       <div class="wrap">
-        AI Resume Analyzer v0.2: spaCy, sentence embeddings and a local LLM. Scores are automated guidance; review every suggestion before using it.
+        AI Resume Analyzer, a free student project. Scores are automated guidance, not professional career advice;
+        review every suggestion before using it. <a href="privacy.html">Privacy</a> ·
+        <a href="https://github.com/noobansh356/ai-resume-analyzer">Source code</a>
       </div>
     </footer>
     <div class="toast" id="toast">Copied</div>

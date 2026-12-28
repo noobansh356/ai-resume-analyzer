@@ -790,3 +790,23 @@ footer {
 .engine.off::before {
   background: var(--mag);
 }
+
+/* ---------- footer links + privacy page ---------- */
+footer a,
+.legal a {
+  color: var(--cyan);
+}
+.legal {
+  max-width: 760px;
+  padding-block: 30px 80px;
+}
+.legal h1 {
+  margin-bottom: 12px;
+}
+.legal h2 {
+  font-size: 22px;
+  margin: 32px 0 10px;
+}
+.legal li {
+  margin-bottom: 8px;
+}
