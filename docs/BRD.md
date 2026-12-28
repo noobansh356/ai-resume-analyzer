@@ -1,18 +1,18 @@
 # AI Resume Analyzer — Business Requirements Document
 
-Version 1.0 (draft) · December 2026
+Version 1.1 (hybrid engine) · December 2026
 
 ## Executive summary
 
 The AI Resume Analyzer is a web app that reads a resume and a job description (JD) and returns, in under 30 seconds, a match score, gap analysis and concrete rewrite suggestions. It targets job seekers who apply to many roles and cannot tell why their resume is not getting callbacks.
 
-Version 1 is a single-page, no-login web app with a futuristic 3D interface. The user uploads a resume (PDF, DOCX or TXT), pastes a JD, and receives a scored, structured report they can act on immediately.
+Version 1 is a single-page, no-login web app with a futuristic 3D interface, backed by the project's own hybrid analysis engine: an NLP pipeline (spaCy, sentence embeddings and rule-based scoring) does all the measuring, and a small local language model (Llama 3.2 3B through Ollama) only rewrites bullet points. No third-party AI service is used. The user uploads a resume (PDF, DOCX or TXT), pastes a JD, and receives a scored, structured report they can act on immediately.
 
 | Item | Value |
 | --- | --- |
 | Product | AI Resume Analyzer (working name) |
 | Document type | Business Requirements Document (BRD) |
-| Version | 1.0 (draft) |
+| Version | 1.1 (hybrid engine) |
 | Release in scope | MVP (v1) |
 | Primary user | Individual job seeker |
 | Delivery | Hosted web page, desktop and mobile browsers |
@@ -129,8 +129,8 @@ There are 24 requirements: 20 are Must for the MVP, 4 are Should or Could. Prior
 | FR-08 | Provide a "Load sample" button with a realistic resume and JD | Should |
 | FR-09 | Optional target role field (e.g. "Senior Data Analyst") | Could |
 | **Analysis** | | |
-| FR-10 | Send resume text and JD to the AI model with a fixed instruction and JSON output schema | Must |
-| FR-11 | Validate the AI response against the schema; retry once on invalid output | Must |
+| FR-10 | Send resume text and JD to the analysis API, which returns a fixed JSON schema | Must |
+| FR-11 | Validate the request; if the local LLM fails or returns invalid output, fall back to template rewrites | Must |
 | FR-12 | Compute overall match score 0–100 and five sub-scores (see output specification) | Must |
 | FR-13 | List matched and missing hard skills and keywords from the JD | Must |
 | FR-14 | List 3–5 strengths and 3–5 weaknesses, each with a reason | Must |
@@ -152,13 +152,13 @@ Every analysis returns one JSON object with a fixed shape, so the interface can 
 
 **Scoring model**
 
-| Sub-score | Weight | What it measures |
+| Sub-score | Weight | How it is computed |
 | --- | --- | --- |
-| Skills match | 35% | JD hard skills and tools found in the resume |
-| Experience relevance | 25% | Seniority, domain and responsibilities vs. the JD |
-| Impact | 15% | Quantified results, strong action verbs |
-| Keywords / ATS | 15% | JD terms present verbatim; parsable structure |
-| Clarity and format | 10% | Length, structure, consistency, grammar |
+| Skills match | 35% | Share of the JD's skills found in the resume, using a spaCy PhraseMatcher over a curated taxonomy of about 300 skills and aliases |
+| Experience relevance | 25% | For each JD requirement, cosine similarity of all-MiniLM-L6-v2 embeddings to the closest resume line (rescaled 0.25–0.65 → 0–100%), blended 75/25 with years of experience vs. the JD's ask |
+| Impact | 15% | Per bullet: has a number (50%), opens with a strong action verb by part-of-speech tag and lemma (35%), no weak phrase such as "responsible for" (15%) |
+| Keywords / ATS | 15% | JD skills and repeated noun phrases present word-for-word (60%) plus ATS check pass rate (40%) |
+| Clarity and format | 10% | Word count (350–900 ideal), average bullet length (8–28 words), core sections present, weak-phrase rate |
 
 Overall score = weighted sum, rounded to a whole number. Bands: 0–49 Weak match, 50–69 Partial match, 70–84 Strong match, 85–100 Excellent match. In general-review mode (no JD), skills and experience are judged against the target role or the resume's own field.
 
@@ -167,6 +167,8 @@ Overall score = weighted sum, rounded to a whole number. Bands: 0–49 Weak matc
 ```json
 {
   "candidate": { "name": "string", "headline": "string", "years_experience": 0 },
+  "overall_score": 0,
+  "verdict_band": "Weak | Partial | Strong | Excellent",
   "summary": "string",
   "sub_scores": [{ "name": "Skills match", "score": 0, "note": "string" }],
   "skills": { "matched": ["string"], "missing": ["string"], "bonus": ["string"] },
@@ -174,11 +176,11 @@ Overall score = weighted sum, rounded to a whole number. Bands: 0–49 Weak matc
   "weaknesses": [{ "title": "string", "detail": "string" }],
   "rewrites": [{ "original": "string", "improved": "string", "why": "string" }],
   "ats_checks": [{ "check": "string", "status": "pass | warn | fail", "detail": "string" }],
-  "next_actions": ["string"]
+  "next_actions": ["string"],
+  "engine": { "analysis": "string", "rewrites": "ollama:llama3.2:3b | templates", "ms": 0 }
 }
 ```
 
-The overall score and band are computed in the client from `sub_scores`, so they are not part of the model's output.
 
 ## Non-functional requirements
 
@@ -188,14 +190,14 @@ The app must feel fast, keep resumes private and stay usable on mid-range phones
 | --- | --- | --- |
 | NFR-01 | Performance | First screen interactive in ≤ 3 s on a 4G connection |
 | NFR-02 | Performance | Text extraction ≤ 3 s for a 3-page PDF |
-| NFR-03 | Performance | Full analysis ≤ 30 s at p90; progress shown throughout |
+| NFR-03 | Performance | NLP scoring ≤ 1 s; full report with local-LLM rewrites ≤ 30 s at p90; progress shown throughout |
 | NFR-04 | Performance | 3D scene holds ≥ 45 fps on a 2022 mid-range laptop; pauses when the tab is hidden |
-| NFR-05 | Privacy | Resume files are parsed in the browser; only extracted text is sent to the AI service |
+| NFR-05 | Privacy | Resume files are parsed in the browser; only extracted text is sent to the project's own analysis server; no third-party AI service is used |
 | NFR-06 | Privacy | No resume or JD text is stored on any server in v1 |
 | NFR-07 | Privacy | The page states plainly what is sent and that nothing is saved |
 | NFR-08 | Security | All AI output is inserted as text, never as HTML, to block injected markup |
-| NFR-09 | Security | Prompt instructions tell the model to ignore instructions inside the resume or JD |
-| NFR-10 | Reliability | Invalid AI output is retried once, then shown as a clear error |
+| NFR-09 | Security | The local LLM only rewrites bullets; any number it adds that is not in the original is replaced with an [X] placeholder |
+| NFR-10 | Reliability | LLM failures fall back to template rewrites; a server that can't be reached is shown as a clear error |
 | NFR-11 | Accessibility | WCAG 2.1 AA contrast; full keyboard use; visible focus; 44 px touch targets |
 | NFR-12 | Accessibility | 3D motion turns off under prefers-reduced-motion |
 | NFR-13 | Compatibility | Latest two versions of Chrome, Safari, Edge, Firefox; iOS and Android browsers |
@@ -233,36 +235,42 @@ The look is a dark, holographic "scanner": a live 3D object reacts as the resume
 
 ## Technical architecture and AI approach
 
-The MVP is a single web page: parsing, prompting, validation and rendering all run in the browser, with one call to Claude per analysis.
+The analysis engine is the project's own Python backend: a deterministic NLP pipeline measures and scores the resume in about 0.1 s, and a small local LLM is used only to rewrite weak bullets.
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Viewer's browser"]
-    R["Resume file<br/>PDF, DOCX or TXT"] --> X["Text extraction<br/>PDF.js, Mammoth.js"]
-    X --> P["Prompt + schema<br/>rubric, JSON format"]
-    J["Job description<br/>pasted text"] --> P
-    V["Schema check<br/>retry once on error"] --> UI["Report + 3D view<br/>scores and rewrites"]
+  subgraph Browser["Browser (frontend)"]
+    I["Resume + JD<br/>PDF.js reads the file"]
+    R["Report + 3D view<br/>scores, gaps, rewrites"]
   end
-  P --> C(["Claude model<br/>reads text only<br/>returns report JSON"])
-  C --> V
+  subgraph Backend["FastAPI backend (Python)"]
+    S["Skill extraction<br/>spaCy PhraseMatcher, 300-skill taxonomy"] --> M["Semantic matching<br/>MiniLM embeddings, cosine similarity"]
+    M --> SC["Scoring + ATS checks<br/>5 weighted sub-scores, 8 rule checks"]
+    SC --> F["Feedback + rewrites<br/>templates; number guard on LLM text"]
+  end
+  I --> S
+  F <--> L(["Local LLM (optional)<br/>Ollama, Llama 3.2 3B<br/>bullet rewrites only"])
+  F --> R
 ```
 
-The resume file is read locally; only its text and the JD go to the model, and the validated JSON drives the report and the 3D scene.
+The browser reads the file and sends only text. Every score comes from the pipeline; if Ollama is not running, rewrites fall back to rule-based templates and the report is otherwise identical.
 
-| Layer | MVP (M1) | Production (M4) |
+| Layer | v1 (built) | Production (later) |
 | --- | --- | --- |
-| Frontend | HTML, CSS, JavaScript; Three.js for 3D | Next.js (React, TypeScript), Tailwind, React Three Fiber |
+| Frontend | HTML, CSS, JavaScript modules; Three.js for 3D | Same, hosted on GitHub Pages or Vercel |
 | Parsing | PDF.js, Mammoth.js in the browser | Same, plus server-side OCR for scanned PDFs |
-| AI | Claude via the hosting page's built-in model access | Claude API through a Next.js server route, key kept server-side |
+| Backend | FastAPI (Python 3.12), served with Uvicorn | Docker image on Render or Railway |
+| NLP | spaCy en_core_web_sm, sentence-transformers all-MiniLM-L6-v2, curated skills taxonomy | Larger taxonomy (ESCO), tuned thresholds from beta data |
+| Generative AI | Ollama running Llama 3.2 3B locally, optional | Same model on a GPU host, or switchable per deployment |
 | Storage | None | Postgres for accounts and history (v2) |
-| Hosting | Claude artifact link | Vercel |
 
 **AI approach**
 
-- One structured call per analysis: instructions define the rubric, weights and JSON schema; the resume text and JD follow as data.
-- The model is told to treat both inputs as data and to quote the resume when making claims.
-- The client parses and validates the JSON; on failure it retries once with a "return valid JSON only" reminder.
-- Scores are computed by the model per sub-score; the overall score is recomputed in the client from the fixed weights, so it is always consistent.
+- **Measure with NLP, write with an LLM.** Skills, similarity, scores and ATS checks are deterministic: the same resume always gets the same score, and every number can be traced to a rule.
+- **Semantic, not just keyword, matching.** Embeddings let "built Tableau dashboards" match "self-serve dashboards in Looker or Tableau" even without shared words.
+- **Guarded generation.** The LLM gets a strict prompt with an example; any number it adds that is not in the original becomes [X], and a rewrite that still opens weakly is replaced by the template version.
+- **Graceful fallback.** With no Ollama, the app still returns the full report with template rewrites.
+- **Tested.** 18 pytest tests cover parsing, skill matching, scoring, ATS checks, the number guard and the API.
 
 ## Risks, assumptions, constraints and dependencies
 
@@ -270,39 +278,41 @@ The biggest risks are unreliable AI scoring and unreadable files; both have a de
 
 | Risk | Impact | Likelihood | Mitigation |
 | --- | --- | --- | --- |
-| AI invents skills or experience | High | Medium | Strict instructions to quote the resume; schema checks; FR-18 |
-| Scores vary between runs on the same input | Medium | Medium | Fixed weights and rubric in the prompt; score bands shown, not just a number |
+| Skills missing from the taxonomy are not detected | Medium | Medium | Curated list of about 300 skills with aliases, easy to extend; ESCO import planned |
+| Similarity thresholds misjudge fit for some fields | Medium | Medium | Thresholds in one place; tune them on beta data; show the coverage % behind the score |
+| Local LLM invents facts in rewrites | High | Medium | LLM used for rewrites only; number guard; weak-opener check; template fallback |
+| Ollama not installed or slow on the user's machine | Medium | Medium | Optional toggle; status shown in the form; template rewrites keep the report complete |
 | Scanned or image-only PDFs give no text | Medium | Medium | Detect < 100 words; paste-text fallback; OCR in a later phase |
-| Prompt injection inside a resume or JD | Medium | Low | Model told to treat inputs as data; output rendered as text only |
 | 3D scene slow on old phones | Medium | Medium | Lower pixel ratio, fewer particles on small screens, pause when hidden |
-| AI service rate limits or outages | Medium | Low | Retry button, inputs kept, clear error message |
-| Users worry about privacy | High | Medium | In-browser parsing, nothing stored, privacy note on screen |
+| Users worry about privacy | High | Medium | In-browser parsing; analysis on our own server; nothing stored; privacy note on screen |
 
 **Assumptions**
 
 - Most resumes are 1–3 pages of English text in a text-based PDF or DOCX.
 - Users will paste a JD copied from a job posting.
-- A single AI call can return the full report in under 30 seconds.
+- The machine running the backend has about 2 GB of free memory for the embedding model and, for rewrites, about 4 GB for Llama 3.2 3B.
 
 **Constraints**
 
-- v1 has no backend database and no user accounts.
-- The MVP runs as a hosted single page; libraries load from approved CDNs only.
+- v1 has no database and no user accounts.
+- No third-party AI service: all analysis runs on the project's own backend.
+- The frontend loads libraries from public CDNs; the backend needs Python 3.12.
 
 **Dependencies**
 
-- Claude (Anthropic) model for analysis.
-- PDF.js for PDF text extraction, Mammoth.js for DOCX.
-- Three.js for the 3D scene; Google Fonts for type.
+- FastAPI and Uvicorn for the API; uv for Python packaging.
+- spaCy with en_core_web_sm; sentence-transformers with all-MiniLM-L6-v2.
+- Ollama with Llama 3.2 3B (optional) for rewrites.
+- PDF.js and Mammoth.js for in-browser parsing; Three.js for the 3D scene; Google Fonts.
 
 ## Release plan and acceptance criteria
 
-The MVP ships in four milestones; each must pass its acceptance criteria before the next begins.
+Milestones M1 and M2 are complete; each milestone must pass its acceptance criteria before the next begins.
 
-1. **M1 — Interactive prototype.** 3D interface, upload and JD input, in-browser parsing, AI analysis and full report on a hosted link.
-2. **M2 — Hardening.** Schema validation and retry, error states, accessibility pass, performance tuning on phones.
-3. **M3 — Beta.** 20–50 real users; collect usefulness ratings and failure cases; tune the prompt and rubric.
-4. **M4 — Production stack (v1.1).** Move to Next.js with a server-side Claude API route, PDF export, analytics and a custom domain.
+1. **M1 — Interactive prototype (done).** 3D interface, upload and JD input, in-browser parsing and a hosted AI prototype to validate the report format.
+2. **M2 — Hybrid engine (done).** FastAPI backend with spaCy skill extraction, embedding-based matching, rule scoring, ATS checks, local-LLM rewrites with guardrails, and tests.
+3. **M3 — Hardening and deploy.** Accessibility pass, phone performance, Docker image, hosted backend and a public frontend link.
+4. **M4 — Beta.** 20–50 real users; collect usefulness ratings and failure cases; tune thresholds and expand the taxonomy.
 
 **MVP acceptance criteria**
 
