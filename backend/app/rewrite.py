@@ -13,6 +13,7 @@ import httpx
 
 from .scoring import BulletReport
 
+LLM_ENABLED = os.getenv("LLM_ENABLED", "true").lower() not in {"0", "false", "no"}
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 TIMEOUT_S = float(os.getenv("OLLAMA_TIMEOUT", "60"))

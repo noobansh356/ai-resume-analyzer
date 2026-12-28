@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app import ats, scoring
 from app.analyzer import analyze
 from app.main import app
+from app.ratelimit import RateLimiter
 from app.rewrite import _guard_numbers, template_rewrite
 from app.skills import compare, extract_skills
 from app.text import jd_required_years, parse_resume, resume_years
@@ -148,3 +149,11 @@ def test_api():
         assert res.status_code == 200 and "overall_score" in res.json()
         assert client.post("/api/analyze", json={"resume": "too short"}).status_code == 422
         assert client.get("/backend/app/main.py").status_code == 404  # source is never served
+
+
+def test_rate_limiter():
+    limiter = RateLimiter(per_minute=2)
+    assert limiter.allow("a", now=0) and limiter.allow("a", now=1)
+    assert not limiter.allow("a", now=2)  # third in the same minute is blocked
+    assert limiter.allow("b", now=2)  # other visitors are unaffected
+    assert limiter.allow("a", now=62)  # the window has moved on
