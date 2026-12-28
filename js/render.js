@@ -9,12 +9,15 @@ const GAUGE_LENGTH = 527.8; // circumference of the gauge circle (2 × π × 84)
 
 export function renderReport(data, { hasJD, fileName }) {
   const subs = data.sub_scores.map((s) => ({ ...s, score: clamp(s.score) }));
-  const overall = overallScore(subs);
+  const overall = data.overall_score ?? overallScore(subs);
   const colour = toneOf(overall);
 
   $('report').classList.add('on');
   $('rTitle').textContent = hasJD ? 'Match against this job' : 'General resume review';
-  $('rSub').textContent = fileName ? 'Resume: ' + fileName : 'Resume: pasted text';
+  const engine = data.engine
+    ? ` · analyzed in ${(data.engine.ms / 1000).toFixed(1)}s · rewrites: ${data.engine.rewrites}`
+    : '';
+  $('rSub').textContent = (fileName ? 'Resume: ' + fileName : 'Resume: pasted text') + engine;
   $('summary').textContent = data.summary || '';
 
   renderGauge(overall, colour, hasJD, data.candidate || {});

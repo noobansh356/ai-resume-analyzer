@@ -5,14 +5,36 @@ import { initScene, setSpeed, setTone } from './scene.js';
 import { initTilt } from './tilt.js';
 import { validateFile, extractText, countWords, MIN_WORDS } from './parser.js';
 import { SAMPLE_RESUME, SAMPLE_JD, SAMPLE_ROLE } from './sample-data.js';
-import { analyzeResume, errorMessage, getClaude } from './ai.js';
+import { analyzeResume, errorMessage, getHealth } from './ai.js';
 import { renderReport } from './render.js';
 
 const state = { text: '', fileName: '', reportText: '' };
 
 initScene($('scene'));
 initTilt();
-getClaude(); // start connecting to Claude early
+checkEngine();
+
+/* ---------- engine status: is the backend up, is the local LLM ready? ---------- */
+async function checkEngine() {
+  const el = $('engineStatus');
+  const health = await getHealth();
+  if (!health) {
+    el.className = 'engine off';
+    el.textContent = 'Analysis server offline. Run: cd backend && uv run uvicorn app.main:app';
+    return;
+  }
+  const llm = health.llm || {};
+  if (llm.model_ready) {
+    el.className = 'engine ok';
+    el.textContent = `Engine online · NLP + local LLM (${llm.model})`;
+  } else {
+    el.className = 'engine part';
+    el.textContent = llm.running
+      ? `Engine online · LLM model not downloaded (ollama pull ${llm.model}); using template rewrites`
+      : 'Engine online · Ollama not running; using template rewrites';
+    $('useLlm').checked = false;
+  }
+}
 
 /* ---------- upload ---------- */
 const drop = $('drop');
@@ -103,7 +125,7 @@ $('sample').addEventListener('click', () => {
   showMsg('fMsg');
 });
 
-/* ---------- progress steps while Claude works ---------- */
+/* ---------- progress steps while the backend works ---------- */
 let stepTimer;
 function setProgress(on) {
   $('prog').classList.toggle('on', on);
@@ -122,7 +144,7 @@ function setProgress(on) {
       steps[i].className = 'step done';
       steps[++i].classList.add('act');
     }
-  }, 6500);
+  }, 2500);
 }
 
 /* ---------- analyze ---------- */
@@ -140,7 +162,7 @@ $('form').addEventListener('submit', async (e) => {
   $('go').disabled = true;
   setProgress(true);
   try {
-    const report = await analyzeResume({ resume, jd, role });
+    const report = await analyzeResume({ resume, jd, role, useLlm: $('useLlm').checked });
     state.reportText = renderReport(report, { hasJD: !!jd.trim(), fileName: state.fileName });
   } catch (err) {
     showMsg('aiMsg', errorMessage(err));

@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI Resume Analyzer</title>
+    <!-- Backend URL. Empty = the same server that serves this page. -->
+    <meta name="api-base" content="" />
     <meta
       name="claude:search"
       content="An AI resume analyzer: upload a resume as PDF, DOCX or TXT, paste a job description, and get a match score, missing keywords, strengths, weaknesses, bullet rewrites and ATS checks. Dark futuristic interface with a rotating 3D holographic core, glowing glass panels and an animated score gauge. Also known as a resume checker, CV scanner, ATS score tool or job match analyzer."
@@ -24,7 +26,7 @@
       <div class="wrap">
         <div class="brand"><i></i>Resume Analyzer</div>
         <div class="priv">
-          Your file is read in your browser. Only its text is sent for analysis, and nothing is saved.
+          Your file is read in your browser. Its text is analyzed by your own server, with no third-party AI, and nothing is saved.
         </div>
       </div>
     </header>
@@ -34,13 +36,13 @@
         <div>
           <h1>See your resume the way <b>the hiring system</b> does.</h1>
           <p class="lead">
-            Drop in your resume and the job description. In about 30 seconds you get a match score, the keywords you're
-            missing, and stronger rewrites of your own bullet points.
+            Drop in your resume and the job description. In seconds you get a match score, the skills you're missing, and
+            stronger rewrites of your own bullet points.
           </p>
           <div class="stats">
             <div>5<span>scored dimensions</span></div>
             <div>ATS<span>readability checks</span></div>
-            <div>~30s<span>to a full report</span></div>
+            <div>Local<span>NLP + on-device AI</span></div>
           </div>
         </div>
 
@@ -91,6 +93,11 @@
             <label for="role">Target role <span class="note">(optional)</span></label>
             <input type="text" id="role" placeholder="e.g. Senior Data Analyst" />
           </div>
+          <div class="row toggle">
+            <input type="checkbox" id="useLlm" checked />
+            <label for="useLlm">Rewrite bullets with the local AI model <span class="note">(Ollama)</span></label>
+          </div>
+          <div class="engine" id="engineStatus" aria-live="polite">Checking analysis engine…</div>
 
           <div class="btns">
             <button type="submit" class="go" id="go">Analyze resume</button>
@@ -100,8 +107,8 @@
 
           <div class="prog" id="prog" aria-live="polite">
             <div class="steps">
-              <div class="step" data-s="0"><i></i>Reading your resume</div>
-              <div class="step" data-s="1"><i></i>Matching it against the job description</div>
+              <div class="step" data-s="0"><i></i>Extracting skills with spaCy</div>
+              <div class="step" data-s="1"><i></i>Matching meaning with sentence embeddings</div>
               <div class="step" data-s="2"><i></i>Scoring five dimensions</div>
               <div class="step" data-s="3"><i></i>Writing rewrites and next actions</div>
             </div>
@@ -202,7 +209,7 @@
 
     <footer>
       <div class="wrap">
-        AI Resume Analyzer, MVP v1. Results are AI-generated guidance; review every suggestion before using it.
+        AI Resume Analyzer v0.2: spaCy, sentence embeddings and a local LLM. Scores are automated guidance; review every suggestion before using it.
       </div>
     </footer>
     <div class="toast" id="toast">Copied</div>

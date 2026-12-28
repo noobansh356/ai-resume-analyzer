@@ -745,3 +745,48 @@ footer {
     transform: none;
   }
 }
+
+/* ---------- engine status + local-AI toggle ---------- */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toggle label {
+  margin: 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+.toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--cyan);
+  flex: none;
+  cursor: pointer;
+}
+.engine {
+  margin-top: 12px;
+  font: 500 12px 'JetBrains Mono', monospace;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.engine::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+  flex: none;
+}
+.engine.ok::before {
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
+}
+.engine.part::before {
+  background: var(--amber);
+}
+.engine.off::before {
+  background: var(--mag);
+}
