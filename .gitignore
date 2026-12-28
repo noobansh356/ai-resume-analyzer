@@ -10,3 +10,9 @@ dist/
 # Local secrets
 .env
 .env.*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
